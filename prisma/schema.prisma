@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum KategoriGedung {
+  BESAR
+  SEDANG
+  KECIL
+}
+
+enum StatusPenawaran {
+  BELUM_DIKIRIM
+  SUDAH_DIKIRIM
+  TERTARIK
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+/// Data Gedung - Entitas utama untuk menyimpan informasi gedung
+model Building {
+  id              String           @id @default(cuid())
+  namaGedung      String           @map("nama_gedung")
+  alamatLengkap   String           @map("alamat_lengkap")
+  kota            String
+  kategoriGedung  KategoriGedung   @default(SEDANG) @map("kategori_gedung")
+  contactPerson   String?          @map("contact_person")
+  emailGedung     String           @map("email_gedung")
+  noTelp          String?          @map("no_telp")
+  statusPenawaran StatusPenawaran  @default(BELUM_DIKIRIM) @map("status_penawaran")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  emailLogs EmailLog[]
+
+  @@index([kota])
+  @@index([kategoriGedung])
+  @@index([statusPenawaran])
+  @@index([emailGedung])
+  @@map("buildings")
+}
+
+/// Template Email - Template yang digunakan untuk email campaign
+model EmailTemplate {
+  id            String   @id @default(cuid())
+  namaTemplate  String   @map("nama_template")
+  subjectEmail  String   @map("subject_email")
+  headerContent String   @map("header_content") @db.Text
+  bodyContent   String   @map("body_content") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  emailLogs EmailLog[]
+
+  @@map("email_templates")
+}
+
+/// Log Email - Mencatat setiap pengiriman email
+model EmailLog {
+  id           String      @id @default(cuid())
+  buildingId   String      @map("building_id")
+  templateId   String      @map("template_id")
+  status       EmailStatus
+  errorMessage String?     @map("error_message")
+  sentAt       DateTime    @default(now()) @map("sent_at")
+
+  // Relations
+  building Building      @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  template EmailTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([buildingId])
+  @@index([templateId])
+  @@index([status])
+  @@index([sentAt])
+  @@map("email_logs")
+}
